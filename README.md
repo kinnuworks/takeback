@@ -4,12 +4,12 @@ Pay with Bitcoin Cash, get a receipt that refunds. Every purchase puts a receipt
 
 It needs Bitcoin Cash because the receipt is a CashToken minted by a covenant inside the payment itself, and the refund rules live in that covenant, so neither the shop's server nor the customer can bend them.
 
-**Live demo:** https://takeback-bch.vercel.app (live on Bitcoin Cash mainnet: [a real purchase](https://blockchair.com/bitcoin-cash/transaction/51bbcdde8a1db55f8f8df13d1a0e515d2a2d8c40a9c426e5c58d570463ca3d09) and [its refund](https://blockchair.com/bitcoin-cash/transaction/0288d01e87264130e94a60c9ff0ed858da9e4937b5308a9268aaffeafd69e5d0) through the page, and 56 of 56 cheating transactions refused by two mainnet nodes, [every reply saved](evidence/real-node-mainnet.json); test transactions from our own wallets)
+**Live demo:** https://takeback-bch.vercel.app (the shop ran on Bitcoin Cash mainnet from 22 to 28 Nov 2026, then [closed](https://blockchair.com/bitcoin-cash/transaction/a752a9ef1259160375fefa00e57f7f53bf354f2d301d1c8062738396dbf3b08f); the demo now runs on chipnet. On mainnet: [a real purchase](https://blockchair.com/bitcoin-cash/transaction/51bbcdde8a1db55f8f8df13d1a0e515d2a2d8c40a9c426e5c58d570463ca3d09) and [its refund](https://blockchair.com/bitcoin-cash/transaction/0288d01e87264130e94a60c9ff0ed858da9e4937b5308a9268aaffeafd69e5d0) through the page, and 56 of 56 cheating transactions refused by two mainnet nodes, [every reply saved](evidence/real-node-mainnet.json); test transactions from our own wallets)
 
 ![Try it now: a demo wallet gets test coins, buys a coffee, gets a receipt, refunds it](docs/demo.gif)
 
 **Try it in 30 seconds**
-1. Open https://takeback-bch.vercel.app (the Kopi Blaze shop, live on Bitcoin Cash mainnet) and press **Try it now, no wallet needed** (or any **Buy** button). A demo wallet is made in your browser and gets 25,000 sats (a few cents) of real BCH from the shop's small demo budget. When that budget is used up, the same demo runs on chipnet, the test network, with free test coins.
+1. Open https://takeback-bch.vercel.app (the Kopi Blaze shop) and press **Try it now, no wallet needed** (or any **Buy** button). A demo wallet is made in your browser and gets free test coins on chipnet, the test network. (From 22 to 28 Nov 2026 the same demo ran on Bitcoin Cash mainnet with a few cents of real BCH per visitor; the mainnet shop has since closed.)
 2. Buy a coffee. The receipt shows up under **Your receipts**.
 3. Press **Refund**. The same amount comes back, the receipt burns, and the page shows how many seconds it took.
 4. Press **Send 5 cheats to mainnet** (or chipnet) and watch a real node refuse each one.
@@ -50,7 +50,7 @@ No keys or test coins are needed for any of these: from a fresh clone, `cd app &
 - **The mutation test:** [`app/contracts/mutants.test.mjs`](app/contracts/mutants.test.mjs), results in [`evidence/mutants-result.json`](evidence/mutants-result.json).
 - **Chipnet shop (contract v2):** [shop setup](https://chipnet.imaginary.cash/tx/13f39d1ae6350b3b4a15250b9e77af965101942bd28a42944ce3b6769e64d081). Open https://takeback-bch.vercel.app/?net=chipnet to see its books rebuilt from the chain.
 - **The receipt token on an independent explorer:** [tokenexplorer.cash](https://tokenexplorer.cash/?tokenId=ebef9a8f0693ed7d8f765d8f537cfcc920b5e9a6668423d5c5265781bf9c7dd3&network=chipnet) shows the name, icon and parsable receipt fields (amount paid, order id), and checks that the metadata matches its hash on chain. The registry was updated through the shop's authchain ([update](https://chipnet.imaginary.cash/tx/838b952e31274db008df1311f0875ca1e5e9eaf7bf4c30370c841b5a691f93f8)).
-- **Mainnet:** the shop is live on Bitcoin Cash mainnet ([shop setup](https://blockchair.com/bitcoin-cash/transaction/f5140bf3e9c808794769a35419f468baaff0136db690cf4f07e67517a75d4888), three minters with a 100,000-sat refund float each). A real purchase through the live page with a WizardConnect wallet we control ([purchase](https://blockchair.com/bitcoin-cash/transaction/51bbcdde8a1db55f8f8df13d1a0e515d2a2d8c40a9c426e5c58d570463ca3d09)) and its refund, receipt burned ([refund](https://blockchair.com/bitcoin-cash/transaction/0288d01e87264130e94a60c9ff0ed858da9e4937b5308a9268aaffeafd69e5d0)). The receipt token on [tokenexplorer.cash (mainnet)](https://tokenexplorer.cash/?tokenId=13a64a125725c0a2d831417d0bb035c2f0dfd11742b57ae19c0c82a59df36011&network=mainnet). The live page rebuilds the mainnet books from these transactions.
+- **Mainnet:** the shop ran on Bitcoin Cash mainnet from 22 to 28 Nov 2026 ([shop setup](https://blockchair.com/bitcoin-cash/transaction/f5140bf3e9c808794769a35419f468baaff0136db690cf4f07e67517a75d4888), three minters with a 100,000-sat refund float each). A real purchase through the live page with a WizardConnect wallet we control ([purchase](https://blockchair.com/bitcoin-cash/transaction/51bbcdde8a1db55f8f8df13d1a0e515d2a2d8c40a9c426e5c58d570463ca3d09)) and its refund, receipt burned ([refund](https://blockchair.com/bitcoin-cash/transaction/0288d01e87264130e94a60c9ff0ed858da9e4937b5308a9268aaffeafd69e5d0)). The receipt token on [tokenexplorer.cash (mainnet)](https://tokenexplorer.cash/?tokenId=13a64a125725c0a2d831417d0bb035c2f0dfd11742b57ae19c0c82a59df36011&network=mainnet). The live page rebuilds the mainnet books from these transactions. After the hackathon the shop [closed](https://blockchair.com/bitcoin-cash/transaction/a752a9ef1259160375fefa00e57f7f53bf354f2d301d1c8062738396dbf3b08f): its refund float went back to the shop wallet and its minting tokens were burned, so no new mainnet purchases can be made.
 
 ## Evidence
 
@@ -90,7 +90,7 @@ Limits, in numbers: zero real users; every mainnet and chipnet transaction so fa
 
 ## What doesn't work yet
 
-- The no-wallet demo on mainnet has a small budget (250,000 sats, about ten demo wallets of 25,000 sats). After that, **Try it now** runs the same demo on chipnet; a phone wallet still buys and refunds on mainnet.
+- The mainnet shop closed on 28 Nov 2026, after the hackathon. **Try it now** runs the same shop on chipnet, and a phone wallet can use it at https://takeback-bch.vercel.app/?net=chipnet.
 - A remainder receipt from a partial refund can be refunded in full, but a second partial refund of it needs the holder to add a coin for the fee.
 - Prices are in BCH only. PUSD-priced items are planned.
 - The demo shop approves every valid refund up to 25,000 sats automatically. A real shop would set its own policy.

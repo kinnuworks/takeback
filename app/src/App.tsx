@@ -16,6 +16,10 @@ const params = new URLSearchParams(location.search);
 // The plain link opens the mainnet shop once it exists; until then the working chipnet shop.
 const NET: Net = params.get("net") === "mainnet" ? "mainnet" : params.get("net") === "chipnet" ? "chipnet" : loadShop("mainnet") ? "mainnet" : "chipnet";
 const shop = loadShop(NET);
+// The mainnet shop ran from 22 to 28 Nov 2026, then closed: its float went back and its minting tokens were burned.
+const mainnetShop = loadShop("mainnet");
+const closedOn = (s?: { closed?: string }) => (s?.closed ? new Date(`${s.closed}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : null);
+const mainnetClosed = closedOn(mainnetShop);
 const SLIDES_URL = (import.meta.env.VITE_SLIDES_URL as string | undefined) ?? "/slides.html";
 const REPO_URL = (import.meta.env.VITE_REPO_URL as string | undefined) ?? "https://github.com/kinnuworks/takeback";
 // The project wallet's token-aware address (seed held by the owner); VITE_EMBER_ADDRESS overrides it.
@@ -175,7 +179,10 @@ export default function App() {
   // WizardConnect QR opens.
   const buyFirst = async (item: (typeof MENU)[number]) => {
     if (connected) return buy(item);
-    if (!demoHere) { wc.connect(); return; }
+    if (!demoHere) {
+      if (NET === "mainnet" && mainnetClosed) { location.href = `${location.pathname}?net=chipnet&demo=1`; return; }
+      wc.connect(); return;
+    }
     const found = await startDemo();
     if (found?.length) await buy(item, { coins: found, as: "demo" });
   };
@@ -188,7 +195,7 @@ export default function App() {
     try {
       const p = providerFor(NET);
       const minters = (await p.getUtxos(shop.minterAddress)).filter((u) => isMinterUtxo(u) && u.token?.category === shop.category);
-      if (!minters.length) throw new Error("The shop isn't open right now (no minter on chain)");
+      if (!minters.length) throw new Error(NET === "mainnet" && mainnetClosed ? `The mainnet shop closed on ${mainnetClosed}, after the hackathon. Try it now runs the same shop on the test network.` : "The shop isn't open right now (no minter on chain)");
       const minterUtxo = minters[Math.floor(Math.random() * minters.length)];
       const receiveAddr = as === "demo" ? burner!.address : p2pkhAddress(hash160(wc.manager!.getPubkey(0, 0n)!), NET);
       const orderId = BigInt(Date.now()) * 10n + item.id;
@@ -389,15 +396,15 @@ export default function App() {
           <div className="tb-hero__side">
             <p className="tb-hero__deck">Every purchase puts a receipt token in your wallet in the same transaction. The shop can refund exactly what's on the receipt, to whoever holds it, once. The contract refuses anything else.</p>
             {NET === "mainnet" ? (
-              <p className="tb-hero__proof">Live on Bitcoin Cash mainnet: <a href="https://blockchair.com/bitcoin-cash/transaction/51bbcdde8a1db55f8f8df13d1a0e515d2a2d8c40a9c426e5c58d570463ca3d09">a real purchase</a> and <a href="https://blockchair.com/bitcoin-cash/transaction/0288d01e87264130e94a60c9ff0ed858da9e4937b5308a9268aaffeafd69e5d0">its refund</a> through this page, and <a href="https://github.com/kinnuworks/takeback/blob/master/evidence/real-node-mainnet.json">56 of 56 cheating transactions refused</a> by two mainnet nodes. Test transactions from our own wallets.</p>
+              <p className="tb-hero__proof">{mainnetClosed ? `Ran on Bitcoin Cash mainnet until ${mainnetClosed}: ` : "Live on Bitcoin Cash mainnet: "}<a href="https://blockchair.com/bitcoin-cash/transaction/51bbcdde8a1db55f8f8df13d1a0e515d2a2d8c40a9c426e5c58d570463ca3d09">a real purchase</a> and <a href="https://blockchair.com/bitcoin-cash/transaction/0288d01e87264130e94a60c9ff0ed858da9e4937b5308a9268aaffeafd69e5d0">its refund</a> through this page, and <a href="https://github.com/kinnuworks/takeback/blob/master/evidence/real-node-mainnet.json">56 of 56 cheating transactions refused</a> by two mainnet nodes. Test transactions from our own wallets.{mainnetClosed && mainnetShop?.closeTxid ? <> The mainnet shop has since <a href={`https://blockchair.com/bitcoin-cash/transaction/${mainnetShop.closeTxid}`}>closed</a>; Try it now runs the same shop on the test network.</> : null}</p>
             ) : (
-              <p className="tb-hero__proof">This is the test network. The same shop is <a href={`${location.pathname}?net=mainnet`}>live on mainnet</a>, where 56 of 56 cheating transactions were refused by two mainnet nodes.</p>
+              <p className="tb-hero__proof">This is the test network. The same shop {mainnetClosed ? <>ran <a href={`${location.pathname}?net=mainnet`}>on mainnet</a> until {mainnetClosed}</> : <>is <a href={`${location.pathname}?net=mainnet`}>live on mainnet</a></>}, where 56 of 56 cheating transactions were refused by two mainnet nodes.</p>
             )}
             {viewState !== "connected" ? (
               <>
                 <div className="tb-hero__actions">
                   <button className="tb-btn tb-btn--lg" onClick={startDemo} disabled={!!busy}>Try it now, no wallet needed</button>
-                  <button className="tb-btn tb-btn--lg tb-btn--ghost" onClick={() => wc.connect()}>Connect wallet{NET === "mainnet" ? " (real BCH)" : ""}</button>
+                  <button className="tb-btn tb-btn--lg tb-btn--ghost" onClick={() => wc.connect()}>Connect wallet{NET === "mainnet" && !mainnetClosed ? " (real BCH)" : ""}</button>
                 </div>
                 <p className="tb-hero__hint"><span>{NET === "mainnet" && mainnetDemo !== false ? "A demo wallet is made in this browser and gets a few cents of real BCH from the shop." : "Uses the test network: a demo wallet is made in this browser and gets free test coins."}</span> <span>Scan with Paytaca or Selene (WizardConnect).</span></p>
               </>

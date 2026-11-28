@@ -17,6 +17,8 @@ export interface ShopConfig {
   floatEach: string;
   bcmrUrl: string;
   genesisTxid?: string;
+  closed?: string; // the day the shop closed (its minting tokens burned), e.g. "2026-11-28"
+  closeTxid?: string;
 }
 
 const all: Record<string, unknown> = { mainnet, chipnet };
