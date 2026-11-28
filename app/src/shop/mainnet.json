@@ -12,5 +12,7 @@
   "floatEach": "100000",
   "bcmrUrl": "https://takeback-bch.vercel.app/.well-known/bitcoin-cash-metadata-registry.json",
   "bcmrHash": "cf02946f1b1a8323c5d3df919385b948fd5c744ea1f4e6b91fb6982f4f713d54",
-  "genesisTxid": "f5140bf3e9c808794769a35419f468baaff0136db690cf4f07e67517a75d4888"
+  "genesisTxid": "f5140bf3e9c808794769a35419f468baaff0136db690cf4f07e67517a75d4888",
+  "closed": "2026-11-28",
+  "closeTxid": "a752a9ef1259160375fefa00e57f7f53bf354f2d301d1c8062738396dbf3b08f"
 }

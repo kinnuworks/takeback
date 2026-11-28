@@ -8,7 +8,7 @@
 // Full chipnet run: E2E_FULL=1 E2E_MNEMONIC_ENV=CHIPNET_TEST_MNEMONIC node --env-file=../tools/wiz-harness/.env.local e2e/demo-path.mjs "https://takeback-bch.vercel.app/?net=chipnet"
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { startTestWallet } from "../../tools/wiz-harness/testwallet.mjs";
 
 const FULL = process.env.E2E_FULL === "1";
@@ -60,6 +60,12 @@ else {
   const links = await page.locator(".tb-hero__proof a").evaluateAll((as) => as.map((a) => a.href)).catch(() => []);
   if (!/mainnet/i.test(proof) || !/56 of 56/.test(proof) || !links.some((h) => /blockchair\.com\/bitcoin-cash\/transaction\/[0-9a-f]{64}/.test(h))) await fail("first screen lacks the mainnet proof line with transaction links");
   step("first-screen mainnet proof line with transaction links");
+  // Once the mainnet shop has closed (src/shop/mainnet.json "closed"), the page must say so, never "Live on".
+  const mainnetShop = JSON.parse(readFileSync(new URL("../src/shop/mainnet.json", import.meta.url), "utf8"));
+  if (mainnetShop.closed) {
+    if (/^\s*Live on/i.test(proof) || !/closed/i.test(proof)) await fail(`the mainnet shop closed on ${mainnetShop.closed}, but the first screen still says it is live`);
+    step("first-screen proof line says the mainnet shop has closed");
+  }
 }
 
 await page.getByRole("button", { name: /Connect wallet/ }).click();
