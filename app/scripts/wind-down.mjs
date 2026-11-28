@@ -1,15 +1,17 @@
 // Wind down the mainnet demo: gather the demo faucet's coins, the test buyer's plain coins and most of
 // the refund float into the shop wallet (the merchant address), in three transactions. Receipt tokens
 // stay where they are, and each minter keeps KEEP sats so the shop still works and our own unrefunded
-// test receipts stay refundable. Dry run by default; --send broadcasts.
-// Usage: node --env-file=../tools/wiz-harness/.env.local scripts/wind-down.mjs [--send]
+// test receipts stay refundable. With --all, everything moves: the receipt tokens and the minters'
+// minting tokens are burned, which closes the mainnet shop for good. Dry run by default; --send broadcasts.
+// Usage: node --env-file=../tools/wiz-harness/.env.local scripts/wind-down.mjs [--all] [--send]
 import { readFileSync } from "node:fs";
 import { ElectrumNetworkProvider, TransactionBuilder, SignatureTemplate } from "cashscript";
 import { binToHex, hexToBin, cashAddressToLockingBytecode, sha256, utf8ToBin, secp256k1, hash160, encodeLockingBytecodeP2pkh, lockingBytecodeToCashAddress } from "@bitauth/libauth";
 import { minterContract, isMinterUtxo } from "../src/lib/takeback.ts";
 import { makeKeys } from "../../tools/wiz-harness/testwallet.mjs";
 
-const KEEP = 5_000n; // sats left in each minter
+const all = process.argv.includes("--all");
+const KEEP = all ? 0n : 5_000n; // sats left in each minter
 const send = process.argv.includes("--send");
 const shop = JSON.parse(readFileSync(new URL("../src/shop/mainnet.json", import.meta.url), "utf8"));
 const provider = new ElectrumNetworkProvider("mainnet");
@@ -31,7 +33,7 @@ for (const s of sources) {
   const addr = addrOf(s.priv);
   if (addr !== s.expect) throw new Error(`${s.name} key gives ${addr}, expected ${s.expect}`);
   const utxos = await provider.getUtxos(addr);
-  const plain = utxos.filter((u) => !u.token), tokens = utxos.filter((u) => u.token);
+  const plain = utxos.filter((u) => all || !u.token), tokens = utxos.filter((u) => !all && u.token);
   const have = plain.reduce((a, u) => a + u.satoshis, 0n);
   if (!plain.length) { console.log(`${s.name}: no plain coins`); continue; }
   const fee = 50n + 150n * BigInt(plain.length);
@@ -53,9 +55,9 @@ const fee = 600n + 900n * BigInt(minters.length); // each admin input carries th
 const out = float - KEEP * BigInt(minters.length) - fee;
 const tb = new TransactionBuilder({ provider });
 for (const m of minters) tb.addInput({ ...m, lockingBytecode: lbHex(shop.minterAddress) }, minter.unlock.admin(owner));
-for (const m of minters) tb.addOutput({ to: minter.tokenAddress, amount: KEEP, token: m.token });
+if (!all) for (const m of minters) tb.addOutput({ to: minter.tokenAddress, amount: KEEP, token: m.token });
 tb.addOutput({ to: shopWallet, amount: out });
-console.log(`refund float: ${float.toLocaleString()} sats in ${minters.length} minters -> ${out.toLocaleString()} to the shop wallet (fee ${fee}); each minter keeps ${KEEP.toLocaleString()} sats and its minting token`);
+console.log(`refund float: ${float.toLocaleString()} sats in ${minters.length} minters -> ${out.toLocaleString()} to the shop wallet (fee ${fee}); ${all ? "minting tokens burned: the mainnet shop closes" : `each minter keeps ${KEEP.toLocaleString()} sats and its minting token`}`);
 total += out;
 if (send) console.log(`  sent: ${(await tb.send()).txid}`); else tb.build();
 console.log(`${send ? "moved" : "would move"} ${total.toLocaleString()} sats into the shop wallet${send ? "" : " (dry run; rerun with --send)"}`);
